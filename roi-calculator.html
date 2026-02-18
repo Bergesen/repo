@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ad ROI Calculator — Norsk Sjømannsforbund</title>
+
+  <!-- React 18 -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+  <!-- Babel Standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- html2pdf.js for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ── Design Tokens ── */
+    :root {
+      --navy: #002D72;
+      --navy-dark: #001A4D;
+      --navy-light: #003D99;
+      --teal: #009CA6;
+      --teal-light: #00BFD1;
+      --teal-dim: rgba(0, 156, 166, 0.12);
+      --green: #22C55E;
+      --green-dark: #15803D;
+      --green-glow: rgba(34, 197, 94, 0.25);
+      --white: #FFFFFF;
+      --off-white: #F4F7FB;
+      --slate: #4A5568;
+      --slate-light: #718096;
+      --border: #CBD5E1;
+      --shadow-sm: 0 2px 8px rgba(0, 45, 114, 0.08);
+      --shadow-md: 0 4px 24px rgba(0, 45, 114, 0.12);
+      --shadow-lg: 0 8px 40px rgba(0, 45, 114, 0.18);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font-heading: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      --font-body: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+    }
+
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-body);
+      background: var(--off-white);
+      color: var(--slate);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Keyframe Animations ── */
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes waveFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes tooltipFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    @keyframes spinnerRotate {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── Header ── */
+    .header {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 60%, var(--navy-light) 100%);
+      color: var(--white);
+      padding: 48px 24px 72px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle at 30% 70%, rgba(0, 156, 166, 0.08) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .header h1 {
+      font-family: var(--font-heading);
+      font-size: clamp(32px, 6vw, 52px);
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    .header .subtitle {
+      font-size: clamp(14px, 2.5vw, 18px);
+      color: var(--teal-light);
+      font-weight: 400;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      position: relative;
+    }
+
+    .wave-header {
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 100%;
+      line-height: 0;
+    }
+
+    .wave-header svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* ── Main Layout ── */
+    .main-container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 24px 0;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    @media (min-width: 860px) {
+      .main-grid {
+        grid-template-columns: 420px 1fr;
+        gap: 40px;
+      }
+      .results-panel {
+        position: sticky;
+        top: 24px;
+      }
+    }
+
+    /* ── Card Base ── */
+    .card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 32px;
+      transition: box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      box-shadow: var(--shadow-md);
+    }
+
+    .card-title {
+      font-family: var(--font-heading);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--teal-dim);
+    }
+
+    /* ── Inputs Panel ── */
+    .inputs-panel {
+      border-top: 4px solid var(--teal);
+      animation: fadeSlideIn 0.5s ease-out;
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    .input-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .input-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .input-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .input-value-display {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--teal);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 500px) {
+      .inputs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 24px 0;
+    }
+
+    /* ── Range Slider ── */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 3px solid var(--navy);
+      cursor: grab;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 2px 6px rgba(0, 45, 114, 0.2);
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      box-shadow: 0 0 0 8px rgba(0, 156, 166, 0.15), 0 2px 8px rgba(0, 45, 114, 0.25);
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.1);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--teal);
+      border: 3px solid var(--navy);
+      cursor: grab;
+    }
+
+    /* ── Number Input ── */
+    .number-input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .number-input-prefix,
+    .number-input-suffix {
+      position: absolute;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--slate-light);
+      pointer-events: none;
+    }
+
+    .number-input-prefix { left: 12px; }
+    .number-input-suffix { right: 12px; }
+
+    .number-input {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-family: var(--font-body);
+      font-weight: 600;
+      color: var(--navy);
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      background: var(--white);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .number-input.has-prefix { padding-left: 28px; }
+    .number-input.has-suffix { padding-right: 28px; }
+
+    .number-input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(0, 156, 166, 0.2);
+    }
+
+    .number-input::-webkit-inner-spin-button,
+    .number-input::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+
+    /* ── Tooltip ── */
+    .tooltip-trigger {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      cursor: help;
+    }
+
+    .tooltip-icon {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--teal-dim);
+      color: var(--teal);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+      flex-shrink: 0;
+    }
+
+    .tooltip-trigger:hover .tooltip-icon {
+      background: var(--teal);
+      color: var(--white);
+    }
+
+    .tooltip-box {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy-dark);
+      color: var(--white);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      line-height: 1.5;
+      width: 260px;
+      z-index: 1000;
+      animation: tooltipFadeIn 0.15s ease-out;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+    }
+
+    .tooltip-box::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 6px solid transparent;
+      border-top-color: var(--navy-dark);
+    }
+
+    /* ── Results Panel ── */
+    .results-panel {
+      animation: fadeSlideIn 0.6s ease-out 0.15s both;
+    }
+
+    /* Hero Savings Card */
+    .hero-card {
+      background: linear-gradient(135deg, var(--navy-dark) 0%, var(--navy) 100%);
+      border-radius: var(--radius);
+      padding: 36px 32px;
+      text-align: center;
+      box-shadow: var(--shadow-lg);
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: radial-gradient(ellipse at 50% 120%, rgba(0, 156, 166, 0.15) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 2.5px;
+      color: var(--teal-light);
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    .hero-value {
+      font-family: var(--font-heading);
+      font-size: clamp(44px, 8vw, 72px);
+      font-weight: 700;
+      color: var(--green);
+      line-height: 1.1;
+      position: relative;
+      text-shadow: 0 0 40px var(--green-glow);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-value.is-pulsing {
+      animation: pulse 0.4s ease-in-out;
+    }
+
+    .hero-sub {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.6);
+      margin-top: 8px;
+      position: relative;
+    }
+
+    /* Metric Cards Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 600px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-card {
+      background: var(--white);
+      border-radius: var(--radius-sm);
+      padding: 20px 16px;
+      border-left: 4px solid var(--teal);
+      box-shadow: var(--shadow-sm);
+      animation: fadeSlideIn 0.4s ease-out both;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .metric-card:nth-child(1) { animation-delay: 0.1s; }
+    .metric-card:nth-child(2) { animation-delay: 0.2s; border-left-color: var(--navy); }
+    .metric-card:nth-child(3) { animation-delay: 0.3s; }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--slate-light);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .metric-value {
+      font-family: var(--font-heading);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--navy);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Range Bar */
+    .range-bar-container {
+      background: var(--white);
+      border-radius: var(--radius-sm);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+      animation: fadeSlideIn 0.4s ease-out 0.4s both;
+    }
+
+    .range-bar-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--slate-light);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .range-bar-track {
+      height: 10px;
+      background: var(--off-white);
+      border-radius: 5px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .range-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal), var(--teal-light));
+      border-radius: 5px;
+      transition: width 0.6s ease-out;
+    }
+
+    .range-bar-values {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .range-bar-values .conservative { color: var(--slate-light); }
+    .range-bar-values .optimistic { color: var(--teal); }
+
+    /* Share Button */
+    .share-btn {
+      width: 100%;
+      padding: 16px 24px;
+      background: var(--navy);
+      color: var(--white);
+      border: 2px solid transparent;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.25s ease;
+      animation: fadeSlideIn 0.4s ease-out 0.5s both;
+    }
+
+    .share-btn:hover {
+      background: var(--navy-dark);
+      border-color: var(--teal);
+      box-shadow: 0 4px 20px rgba(0, 45, 114, 0.3);
+      transform: translateY(-1px);
+    }
+
+    .share-btn:active {
+      transform: translateY(0);
+    }
+
+    .share-btn .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: var(--white);
+      border-radius: 50%;
+      animation: spinnerRotate 0.6s linear infinite;
+    }
+
+    /* ── Formula Breakdown ── */
+    .formula-section {
+      max-width: 1080px;
+      margin: 40px auto 0;
+      padding: 0 24px;
+    }
+
+    .formula-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 32px;
+      border-top: 4px solid var(--navy);
+      animation: fadeSlideIn 0.5s ease-out 0.3s both;
+    }
+
+    .formula-card h3 {
+      font-family: var(--font-heading);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 20px;
+    }
+
+    .formula-steps {
+      display: grid;
+      gap: 12px;
+    }
+
+    .formula-step {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 12px 16px;
+      background: var(--off-white);
+      border-radius: var(--radius-sm);
+      border-left: 3px solid var(--teal);
+    }
+
+    .formula-step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .formula-step-text {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .formula-step-text strong {
+      color: var(--navy);
+    }
+
+    .formula-step-text .formula-result {
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      background: var(--navy-dark);
+      color: rgba(255, 255, 255, 0.6);
+      text-align: center;
+      padding: 48px 24px 32px;
+      margin-top: 60px;
+      position: relative;
+    }
+
+    .wave-footer {
+      position: absolute;
+      top: -1px;
+      left: 0;
+      width: 100%;
+      line-height: 0;
+      transform: rotate(180deg);
+    }
+
+    .wave-footer svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .footer-brand {
+      font-family: var(--font-heading);
+      font-size: 20px;
+      color: var(--white);
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .footer-text {
+      font-size: 13px;
+    }
+
+    /* ── PDF Target (hidden) ── */
+    .pdf-target {
+      position: absolute;
+      left: -9999px;
+      top: 0;
+      width: 750px;
+      background: white;
+      font-family: 'Gill Sans', 'Gill Sans MT', Calibri, sans-serif;
+      color: #333;
+    }
+
+    .pdf-header {
+      background: var(--navy);
+      color: white;
+      padding: 24px 32px;
+    }
+
+    .pdf-header h2 {
+      font-family: var(--font-heading);
+      font-size: 24px;
+      margin-bottom: 4px;
+    }
+
+    .pdf-header p {
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    .pdf-body {
+      padding: 24px 32px;
+    }
+
+    .pdf-section-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy);
+      margin: 20px 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--teal);
+    }
+
+    .pdf-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .pdf-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #E2E8F0;
+    }
+
+    .pdf-table td:first-child {
+      font-weight: 600;
+      color: var(--navy);
+      width: 55%;
+    }
+
+    .pdf-table td:last-child {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pdf-highlight td {
+      background: rgba(0, 156, 166, 0.06);
+      font-weight: 700 !important;
+    }
+
+    .pdf-footer {
+      background: var(--navy);
+      color: rgba(255, 255, 255, 0.7);
+      padding: 16px 32px;
+      font-size: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+    /* ══════════════════════════════
+       Formula Engine
+    ══════════════════════════════ */
+    const calculate = ({ monthlyAdSpend, currentCPA, aov, conversionRate, efficiencyGain, projectCost }) => {
+      const currentConversions = currentCPA > 0 ? monthlyAdSpend / currentCPA : 0;
+      const currentRevenue = currentConversions * aov;
+      const newCPA = currentCPA * (1 - efficiencyGain / 100);
+      const newConversions = newCPA > 0 ? monthlyAdSpend / newCPA : 0;
+      const newRevenue = newConversions * aov;
+      const revenueLift = newRevenue - currentRevenue;
+      const monthlySavings = monthlyAdSpend - (newCPA * currentConversions);
+      const annualSavings = monthlySavings * 12;
+      const roi = projectCost > 0 ? (annualSavings / projectCost) * 100 : 0;
+      const paybackMonths = monthlySavings > 0 ? projectCost / monthlySavings : Infinity;
+      const newConversionRate = conversionRate + (conversionRate * (efficiencyGain / 100) * 0.4);
+
+      return {
+        currentConversions, currentRevenue,
+        newCPA, newConversions, newRevenue,
+        revenueLift, monthlySavings, annualSavings,
+        roi, paybackMonths, newConversionRate
+      };
+    };
+
+    /* ══════════════════════════════
+       useCountUp Hook
+    ══════════════════════════════ */
+    const useCountUp = (target, duration = 800) => {
+      const [displayed, setDisplayed] = useState(target);
+      const frameRef = useRef(null);
+      const fromRef = useRef(target);
+
+      useEffect(() => {
+        if (frameRef.current) cancelAnimationFrame(frameRef.current);
+        const from = fromRef.current;
+        const startTime = performance.now();
+
+        const animate = (now) => {
+          const elapsed = now - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = from + (target - from) * eased;
+          setDisplayed(current);
+          if (progress < 1) {
+            frameRef.current = requestAnimationFrame(animate);
+          } else {
+            fromRef.current = target;
+          }
+        };
+
+        frameRef.current = requestAnimationFrame(animate);
+        return () => { if (frameRef.current) cancelAnimationFrame(frameRef.current); };
+      }, [target, duration]);
+
+      return displayed;
+    };
+
+    /* ══════════════════════════════
+       Format Helpers
+    ══════════════════════════════ */
+    const fmt = (n, decimals = 0) =>
+      new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }).format(n);
+
+    const fmtCurrency = (n, decimals = 0) => '$' + fmt(Math.abs(n), decimals);
+
+    /* ══════════════════════════════
+       Wave SVG Component
+    ══════════════════════════════ */
+    const WaveSVG = ({ color = '#F4F7FB', style = {} }) => (
+      <div style={{ ...style, animation: 'waveFloat 6s ease-in-out infinite' }}>
+        <svg viewBox="0 0 1440 70" preserveAspectRatio="none" style={{ display: 'block', width: '100%' }}>
+          <path
+            d="M0,32 C240,65 480,0 720,32 C960,65 1200,0 1440,32 L1440,70 L0,70 Z"
+            fill={color}
+          />
+        </svg>
+      </div>
+    );
+
+    /* ══════════════════════════════
+       Tooltip Component
+    ══════════════════════════════ */
+    const Tooltip = ({ text }) => {
+      const [visible, setVisible] = useState(false);
+
+      return (
+        <span
+          className="tooltip-trigger"
+          onMouseEnter={() => setVisible(true)}
+          onMouseLeave={() => setVisible(false)}
+          onClick={() => setVisible(v => !v)}
+        >
+          <span className="tooltip-icon">i</span>
+          {visible && <span className="tooltip-box">{text}</span>}
+        </span>
+      );
+    };
+
+    /* ══════════════════════════════
+       Slider Input Component
+    ══════════════════════════════ */
+    const SliderInput = ({ label, value, onChange, min, max, step, prefix = '', suffix = '', tooltip }) => {
+      const pct = ((value - min) / (max - min)) * 100;
+
+      return (
+        <div className="input-group">
+          <div className="input-label-row">
+            <span className="input-label">
+              {label}
+              {tooltip && <Tooltip text={tooltip} />}
+            </span>
+            <span className="input-value-display">
+              {prefix}{fmt(value)}{suffix}
+            </span>
+          </div>
+          <input
+            type="range"
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            onChange={e => onChange(Number(e.target.value))}
+            style={{
+              background: `linear-gradient(to right, var(--navy) ${pct}%, #CBD5E1 ${pct}%)`
+            }}
+          />
+        </div>
+      );
+    };
+
+    /* ══════════════════════════════
+       Number Input Component
+    ══════════════════════════════ */
+    const NumberInput = ({ label, value, onChange, min, max, step = 1, prefix, suffix, tooltip }) => (
+      <div className="input-group">
+        <div className="input-label-row">
+          <span className="input-label">
+            {label}
+            {tooltip && <Tooltip text={tooltip} />}
+          </span>
+        </div>
+        <div className="number-input-wrapper">
+          {prefix && <span className="number-input-prefix">{prefix}</span>}
+          <input
+            type="number"
+            className={`number-input ${prefix ? 'has-prefix' : ''} ${suffix ? 'has-suffix' : ''}`}
+            value={value}
+            onChange={e => onChange(Number(e.target.value))}
+            min={min}
+            max={max}
+            step={step}
+          />
+          {suffix && <span className="number-input-suffix">{suffix}</span>}
+        </div>
+      </div>
+    );
+
+    /* ══════════════════════════════
+       Animated Metric Component
+    ══════════════════════════════ */
+    const AnimatedValue = ({ value, prefix = '', suffix = '', decimals = 0, duration = 700 }) => {
+      const animated = useCountUp(value, duration);
+      return <>{prefix}{fmt(animated, decimals)}{suffix}</>;
+    };
+
+    /* ══════════════════════════════
+       Results Section
+    ══════════════════════════════ */
+    const ResultsSection = ({ results, inputs }) => {
+      const [isPulsing, setIsPulsing] = useState(false);
+      const prevSavingsRef = useRef(results.annualSavings);
+
+      useEffect(() => {
+        if (results.annualSavings !== prevSavingsRef.current) {
+          setIsPulsing(true);
+          const timer = setTimeout(() => setIsPulsing(false), 400);
+          prevSavingsRef.current = results.annualSavings;
+          return () => clearTimeout(timer);
+        }
+      }, [results.annualSavings]);
+
+      const conservativeAnnual = results.annualSavings * 0.9;
+      const optimisticAnnual = results.annualSavings * 1.1;
+      const barMax = optimisticAnnual > 0 ? optimisticAnnual : 1;
+
+      return (
+        <div className="results-panel">
+          {/* Hero Card */}
+          <div className="hero-card">
+            <div className="hero-label">Annual Cost Savings</div>
+            <div className={`hero-value ${isPulsing ? 'is-pulsing' : ''}`}>
+              <AnimatedValue value={results.annualSavings} prefix="$" duration={900} />
+            </div>
+            <div className="hero-sub">projected over 12 months at current budget</div>
+          </div>
+
+          {/* Metric Cards */}
+          <div className="metrics-grid">
+            <div className="metric-card">
+              <div className="metric-label">
+                Monthly Savings
+                <Tooltip text="Monthly cost reduction from improved CPA efficiency, keeping the same number of conversions." />
+              </div>
+              <div className="metric-value">
+                <AnimatedValue value={results.monthlySavings} prefix="$" />
+              </div>
+            </div>
+
+            <div className="metric-card">
+              <div className="metric-label">
+                ROI (12-mo)
+                <Tooltip text="Return on investment over 12 months: (Annual Savings ÷ Project Cost) × 100." />
+              </div>
+              <div className="metric-value">
+                <AnimatedValue value={results.roi} suffix="%" decimals={0} />
+              </div>
+            </div>
+
+            <div className="metric-card">
+              <div className="metric-label">
+                Payback Period
+                <Tooltip text="Number of months until the project investment is fully recovered from savings." />
+              </div>
+              <div className="metric-value">
+                {results.paybackMonths === Infinity ? '—' : (
+                  <><AnimatedValue value={results.paybackMonths} decimals={1} /> mo</>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Annualized Value Range Bar */}
+          <div className="range-bar-container">
+            <div className="range-bar-label">
+              Annualized Value Range
+              <Tooltip text="Conservative (−10%) to optimistic (+10%) projection of annual savings, accounting for natural variance." />
+            </div>
+            <div className="range-bar-track">
+              <div
+                className="range-bar-fill"
+                style={{ width: `${Math.min(100, (results.annualSavings / barMax) * 100)}%` }}
+              />
+            </div>
+            <div className="range-bar-values">
+              <span className="conservative">{fmtCurrency(conservativeAnnual)}</span>
+              <span className="optimistic">{fmtCurrency(optimisticAnnual)}</span>
+            </div>
+          </div>
+
+          {/* Share Button */}
+          <ShareButton results={results} inputs={inputs} />
+        </div>
+      );
+    };
+
+    /* ══════════════════════════════
+       Share / PDF Button
+    ══════════════════════════════ */
+    const ShareButton = ({ results, inputs }) => {
+      const [generating, setGenerating] = useState(false);
+
+      const handleExport = async () => {
+        setGenerating(true);
+        try {
+          const el = document.getElementById('pdf-target');
+          const opt = {
+            margin: [10, 12, 10, 12],
+            filename: 'NSF-ROI-Analysis.pdf',
+            image: { type: 'jpeg', quality: 0.95 },
+            html2canvas: { scale: 2, useCORS: true, logging: false },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          };
+          await html2pdf().set(opt).from(el).save();
+        } catch (err) {
+          console.error('PDF generation failed:', err);
+        } finally {
+          setGenerating(false);
+        }
+      };
+
+      return (
+        <button className="share-btn" onClick={handleExport} disabled={generating}>
+          {generating ? (
+            <>
+              <span className="spinner" />
+              Generating PDF…
+            </>
+          ) : (
+            <>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              Share Results — Download PDF
+            </>
+          )}
+        </button>
+      );
+    };
+
+    /* ══════════════════════════════
+       PDF Hidden Target
+    ══════════════════════════════ */
+    const PDFTarget = ({ results, inputs }) => {
+      const today = new Date().toLocaleDateString('en-US', {
+        year: 'numeric', month: 'long', day: 'numeric'
+      });
+
+      return (
+        <div id="pdf-target" className="pdf-target">
+          <div className="pdf-header">
+            <h2>Norsk Sjømannsforbund</h2>
+            <p>Ad Optimization ROI Analysis — Generated {today}</p>
+          </div>
+
+          <div className="pdf-body">
+            <div className="pdf-section-title">Campaign Parameters</div>
+            <table className="pdf-table">
+              <tbody>
+                <tr><td>Monthly Ad Spend</td><td>{fmtCurrency(inputs.monthlyAdSpend)}</td></tr>
+                <tr><td>Team Size</td><td>{inputs.teamSize} people</td></tr>
+                <tr><td>Current CPA</td><td>{fmtCurrency(inputs.currentCPA)}</td></tr>
+                <tr><td>Average Order Value</td><td>{fmtCurrency(inputs.aov)}</td></tr>
+                <tr><td>Conversion Rate</td><td>{inputs.conversionRate}%</td></tr>
+                <tr><td>Efficiency Gain Target</td><td>{inputs.efficiencyGain}%</td></tr>
+                <tr><td>Project Cost (One-Time)</td><td>{fmtCurrency(inputs.projectCost)}</td></tr>
+              </tbody>
+            </table>
+
+            <div className="pdf-section-title">Projected Results</div>
+            <table className="pdf-table">
+              <tbody>
+                <tr><td>Current Conversions/mo</td><td>{fmt(results.currentConversions, 0)}</td></tr>
+                <tr><td>Current Revenue (paid)</td><td>{fmtCurrency(results.currentRevenue)}</td></tr>
+                <tr><td>New CPA (projected)</td><td>{fmtCurrency(results.newCPA, 2)}</td></tr>
+                <tr><td>New Conversions/mo</td><td>{fmt(results.newConversions, 0)}</td></tr>
+                <tr><td>New Revenue (projected)</td><td>{fmtCurrency(results.newRevenue)}</td></tr>
+                <tr><td>Monthly Revenue Lift</td><td>{fmtCurrency(results.revenueLift)}</td></tr>
+                <tr className="pdf-highlight"><td>Monthly Savings</td><td>{fmtCurrency(results.monthlySavings)}</td></tr>
+                <tr className="pdf-highlight"><td>Annual Savings</td><td>{fmtCurrency(results.annualSavings)}</td></tr>
+                <tr className="pdf-highlight"><td>ROI (12 months)</td><td>{fmt(results.roi, 0)}%</td></tr>
+                <tr className="pdf-highlight">
+                  <td>Payback Period</td>
+                  <td>{results.paybackMonths === Infinity ? 'N/A' : fmt(results.paybackMonths, 1) + ' months'}</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div className="pdf-section-title">Value Range</div>
+            <table className="pdf-table">
+              <tbody>
+                <tr><td>Conservative (−10%)</td><td>{fmtCurrency(results.annualSavings * 0.9)}</td></tr>
+                <tr><td>Base Projection</td><td>{fmtCurrency(results.annualSavings)}</td></tr>
+                <tr><td>Optimistic (+10%)</td><td>{fmtCurrency(results.annualSavings * 1.1)}</td></tr>
+              </tbody>
+            </table>
+
+            <p style={{ marginTop: '20px', fontSize: '11px', color: '#999' }}>
+              These projections are estimates based on the inputs provided. Actual results may vary
+              depending on market conditions, competition, and execution quality.
+            </p>
+          </div>
+
+          <div className="pdf-footer">
+            Confidential — Norsk Sjømannsforbund ROI Calculator
+          </div>
+        </div>
+      );
+    };
+
+    /* ══════════════════════════════
+       Formula Breakdown Section
+    ══════════════════════════════ */
+    const FormulaBreakdown = ({ results, inputs }) => (
+      <div className="formula-section">
+        <div className="formula-card">
+          <h3>Calculation Breakdown</h3>
+          <div className="formula-steps">
+            <div className="formula-step">
+              <span className="formula-step-num">1</span>
+              <div className="formula-step-text">
+                <strong>Current conversions/mo</strong> = Ad spend ÷ CPA
+                = {fmtCurrency(inputs.monthlyAdSpend)} ÷ {fmtCurrency(inputs.currentCPA)}
+                = <span className="formula-result">{fmt(results.currentConversions, 0)} conversions</span>
+              </div>
+            </div>
+            <div className="formula-step">
+              <span className="formula-step-num">2</span>
+              <div className="formula-step-text">
+                <strong>Current revenue (paid)</strong> = Conversions × AOV
+                = {fmt(results.currentConversions, 0)} × {fmtCurrency(inputs.aov)}
+                = <span className="formula-result">{fmtCurrency(results.currentRevenue)}</span>
+              </div>
+            </div>
+            <div className="formula-step">
+              <span className="formula-step-num">3</span>
+              <div className="formula-step-text">
+                <strong>New CPA</strong> = Current CPA × (1 − {inputs.efficiencyGain}%)
+                = {fmtCurrency(inputs.currentCPA)} × {(1 - inputs.efficiencyGain / 100).toFixed(2)}
+                = <span className="formula-result">{fmtCurrency(results.newCPA, 2)}</span>
+              </div>
+            </div>
+            <div className="formula-step">
+              <span className="formula-step-num">4</span>
+              <div className="formula-step-text">
+                <strong>New conversions</strong> = Ad spend ÷ New CPA
+                = {fmtCurrency(inputs.monthlyAdSpend)} ÷ {fmtCurrency(results.newCPA, 2)}
+                = <span className="formula-result">{fmt(results.newConversions, 0)} conversions</span>
+              </div>
+            </div>
+            <div className="formula-step">
+              <span className="formula-step-num">5</span>
+              <div className="formula-step-text">
+                <strong>New revenue</strong> = {fmt(results.newConversions, 0)} × {fmtCurrency(inputs.aov)}
+                = <span className="formula-result">{fmtCurrency(results.newRevenue)}</span>
+              </div>
+            </div>
+            <div className="formula-step">
+              <span className="formula-step-num">6</span>
+              <div className="formula-step-text">
+                <strong>Revenue lift</strong> = {fmtCurrency(results.newRevenue)} − {fmtCurrency(results.currentRevenue)}
+                = <span className="formula-result">{fmtCurrency(results.revenueLift)}/month</span>
+              </div>
+            </div>
+            <div className="formula-step">
+              <span className="formula-step-num">7</span>
+              <div className="formula-step-text">
+                <strong>Monthly savings</strong> = {fmtCurrency(inputs.monthlyAdSpend)} − ({fmtCurrency(results.newCPA, 2)} × {fmt(results.currentConversions, 0)})
+                = <span className="formula-result">{fmtCurrency(results.monthlySavings)}/month</span>
+              </div>
+            </div>
+            <div className="formula-step">
+              <span className="formula-step-num">8</span>
+              <div className="formula-step-text">
+                <strong>ROI (12 months)</strong> = ({fmtCurrency(results.annualSavings)} ÷ {fmtCurrency(inputs.projectCost)}) × 100
+                = <span className="formula-result">{fmt(results.roi, 0)}%</span>
+              </div>
+            </div>
+            <div className="formula-step">
+              <span className="formula-step-num">9</span>
+              <div className="formula-step-text">
+                <strong>Payback period</strong> = {fmtCurrency(inputs.projectCost)} ÷ {fmtCurrency(results.monthlySavings)}
+                = <span className="formula-result">
+                  {results.paybackMonths === Infinity ? 'N/A' : fmt(results.paybackMonths, 1) + ' months'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+
+    /* ══════════════════════════════
+       App Root
+    ══════════════════════════════ */
+    const App = () => {
+      const [inputs, setInputs] = useState({
+        monthlyAdSpend: 48000,
+        teamSize: 7,
+        currentCPA: 68,
+        aov: 115,
+        conversionRate: 2.8,
+        efficiencyGain: 22,
+        projectCost: 38000
+      });
+
+      const results = useMemo(() => calculate(inputs), [inputs]);
+
+      const update = (key) => (val) =>
+        setInputs(prev => ({ ...prev, [key]: val }));
+
+      return (
+        <>
+          {/* ── Header ── */}
+          <header className="header">
+            <h1>Ad ROI Calculator</h1>
+            <div className="subtitle">Norsk Sjømannsforbund — Performance Intelligence</div>
+            <div className="wave-header">
+              <WaveSVG color="var(--off-white)" />
+            </div>
+          </header>
+
+          {/* ── Main Grid ── */}
+          <div className="main-container">
+            <div className="main-grid">
+              {/* Inputs Panel */}
+              <div className="card inputs-panel">
+                <div className="card-title">Campaign Parameters</div>
+
+                <SliderInput
+                  label="Monthly Ad Spend"
+                  value={inputs.monthlyAdSpend}
+                  onChange={update('monthlyAdSpend')}
+                  min={1000}
+                  max={50000}
+                  step={500}
+                  prefix="$"
+                  tooltip="Total monthly budget allocated to paid advertising across all channels."
+                />
+
+                <hr className="input-divider" />
+
+                <SliderInput
+                  label="Efficiency Gain"
+                  value={inputs.efficiencyGain}
+                  onChange={update('efficiencyGain')}
+                  min={5}
+                  max={40}
+                  step={1}
+                  suffix="%"
+                  tooltip="Expected improvement in CPA from optimization. 15–25% is typical for well-managed campaigns."
+                />
+
+                <hr className="input-divider" />
+
+                <div className="inputs-grid">
+                  <NumberInput
+                    label="Current CPA"
+                    value={inputs.currentCPA}
+                    onChange={update('currentCPA')}
+                    min={1}
+                    max={500}
+                    prefix="$"
+                    tooltip="Cost Per Acquisition — how much you currently spend to generate one conversion."
+                  />
+                  <NumberInput
+                    label="Avg. Order Value"
+                    value={inputs.aov}
+                    onChange={update('aov')}
+                    min={1}
+                    max={5000}
+                    prefix="$"
+                    tooltip="Average Order Value — the average revenue generated per conversion or sale."
+                  />
+                  <NumberInput
+                    label="Conv. Rate"
+                    value={inputs.conversionRate}
+                    onChange={update('conversionRate')}
+                    min={0.1}
+                    max={20}
+                    step={0.1}
+                    suffix="%"
+                    tooltip="Current blended conversion rate across paid channels. Used for benchmarking context."
+                  />
+                  <NumberInput
+                    label="Team Size"
+                    value={inputs.teamSize}
+                    onChange={update('teamSize')}
+                    min={1}
+                    max={50}
+                    tooltip="Number of team members managing ads and creative. Used for benchmarking context."
+                  />
+                  <NumberInput
+                    label="Project Cost"
+                    value={inputs.projectCost}
+                    onChange={update('projectCost')}
+                    min={0}
+                    max={500000}
+                    step={1000}
+                    prefix="$"
+                    tooltip="Total one-time investment in the optimization project or engagement."
+                  />
+                </div>
+              </div>
+
+              {/* Results Panel */}
+              <ResultsSection results={results} inputs={inputs} />
+            </div>
+          </div>
+
+          {/* ── Formula Breakdown ── */}
+          <FormulaBreakdown results={results} inputs={inputs} />
+
+          {/* ── Footer ── */}
+          <footer className="footer">
+            <div className="wave-footer">
+              <WaveSVG color="var(--navy-dark)" />
+            </div>
+            <div className="footer-brand">Norsk Sjømannsforbund</div>
+            <div className="footer-text">
+              Maritime Performance Intelligence — Ad ROI Calculator
+            </div>
+          </footer>
+
+          {/* ── Hidden PDF Target ── */}
+          <PDFTarget results={results} inputs={inputs} />
+        </>
+      );
+    };
+
+    /* ── Mount ── */
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
